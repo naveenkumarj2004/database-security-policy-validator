@@ -1,0 +1,64 @@
+# access_policy.yaml
+# Intended access policy: what the organization WANTS each role to read.
+# Written independently of the PostgreSQL configuration (sql/ folder).
+# rows: all | own | own_department | none
+
+version: 1
+
+users:
+  emp_alice: {role: employee, employee_id: 1, department_id: 1}
+  emp_bob:   {role: employee, employee_id: 2, department_id: 1}
+  emp_dave:  {role: employee, employee_id: 4, department_id: 2}
+  mgr_carol: {role: manager,  employee_id: 3, department_id: 1}
+  mgr_erin:  {role: manager,  employee_id: 5, department_id: 2}
+  hr_frank:  {role: hr,       employee_id: 6, department_id: 3}
+  aud_grace: {role: auditor}
+
+roles:
+
+  employee:
+    departments:
+      rows: all
+    employees:
+      rows: own
+      allowed_columns: [employee_id, employee_name, email, department_id, db_username]
+      denied_columns: [salary]
+    customers:
+      rows: own
+    employees_masked:
+      rows: none
+
+  manager:
+    departments:
+      rows: all
+    employees:
+      rows: own_department
+      allowed_columns: [employee_id, employee_name, email, department_id, salary, db_username]
+    customers:
+      rows: own_department
+    employees_masked:
+      rows: none
+
+  hr:
+    departments:
+      rows: all
+    employees:
+      rows: all
+      allowed_columns: [employee_id, employee_name, email, department_id, salary, db_username]
+    customers:
+      rows: none
+    employees_masked:
+      rows: none
+
+  auditor:
+    departments:
+      rows: all
+    employees:
+      rows: none
+    customers:
+      rows: none
+    employees_masked:
+      rows: all
+      allowed_columns: [employee_id, employee_name, department_name, email_masked]
+      masked_columns: [email_masked]
+      denied_columns: [salary, email]
