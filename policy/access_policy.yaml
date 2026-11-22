@@ -2,6 +2,7 @@
 # Intended access policy: what the organization WANTS each role to read.
 # Written independently of the PostgreSQL configuration (sql/ folder).
 # rows: all | own | own_department | none
+# functions: which roles may run (EXECUTE) each helper function. Roles not listed may not.
 
 version: 1
 
@@ -62,3 +63,7 @@ roles:
       allowed_columns: [employee_id, employee_name, department_name, email_masked]
       masked_columns: [email_masked]
       denied_columns: [salary, email]
+
+functions:
+  department_of:
+    execute_roles: [manager]

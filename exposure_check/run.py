@@ -11,6 +11,7 @@ import yaml
 from .config import POLICY_PATH
 from .rows import load_truth, run_row_checks
 from .columns import run_column_checks
+from .functions import run_function_checks
 
 
 def load_policy(path=POLICY_PATH):
@@ -21,7 +22,9 @@ def load_policy(path=POLICY_PATH):
 def run_all(policy, admin_password):
     """Run every check. Returns a list of result dicts."""
     truth = load_truth(admin_password)
-    return list(run_row_checks(policy, truth)) + list(run_column_checks(policy))
+    return (list(run_row_checks(policy, truth))
+            + list(run_column_checks(policy))
+            + list(run_function_checks(policy)))
 
 
 def summarize(results):
