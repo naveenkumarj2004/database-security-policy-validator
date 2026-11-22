@@ -1,6 +1,6 @@
 # Project handover — CIT 51600 Database Security (for Claude Code CLI)
 
-Last updated: 2026-11-21. Put this file in `~/exposure-lab/` as `CLAUDE.md` so Claude Code reads it automatically.
+Last updated: 2026-11-22. Put this file in `~/exposure-lab/` as `CLAUDE.md` so Claude Code reads it automatically.
 
 ---
 
@@ -44,7 +44,7 @@ Last updated: 2026-11-21. Put this file in `~/exposure-lab/` as `CLAUDE.md` so C
 |---|---|---|
 | 1 | Database, roles, locks, first YAML | ✅ Done |
 | 2 | Python engine: connect, read YAML, compare, report | ~60–70% |
-| 3 | 8–12 scenarios incl. deliberate misconfigurations; TP/FP/FN/TN, precision, recall, FPR, execution time; optional baseline | Not started |
+| 3 | 8–12 scenarios incl. deliberate misconfigurations; TP/FP/FN/TN, precision, recall, FPR, execution time; optional baseline | ✅ Scenarios run and scored (baseline optional, not done) |
 | 4 | Fix issues, report, limitations, demo, GitHub | Not started |
 
 ---
@@ -123,7 +123,10 @@ Last updated: 2026-11-21. Put this file in `~/exposure-lab/` as `CLAUDE.md` so C
 | `tests/test_logic.py` | 7 pytest unit tests for rows/columns comparison logic (no database needed) | ✅ |
 | `tests/test_functions.py` | 4 pytest unit tests for the function checks (no database needed) | ✅ |
 | `scenarios/scenarios.md` | Week 3 plan: 12 scenarios, counting rules, hand-written expected failures | ✅ |
-| `scenarios/*.sql` | 12 files (c1, c2, m1–m10), one change each. Syntax-tested with BEGIN/ROLLBACK on 2026-11-22; not yet run for real | ✅ |
+| `scenarios/*.sql` | 12 files (c1, c2, m1–m10), one change each. Run for real on 2026-11-22 | ✅ |
+| `scripts/run_scenarios.sh` | Runs the scenarios: rebuild DB, apply one file, run the checker, save output to `results/<timestamp>/`. Asks before dropping the DB | ✅ |
+| `scripts/score.py` | Scores a results folder against the hand-written expected failures (TP/FP/FN/TN, precision, recall, FPR, time). Usage: `python3 -I scripts/score.py results/<folder>` | ✅ |
+| `results/20261122_162858/` | Real output of the full 12-scenario run (`c1.txt` … `m10.txt`, setup logs, `summary.txt`) | ✅ |
 | `requirements.txt`, `.gitignore` | Python deps; ignores .venv, __pycache__, .pytest_cache | ✅ |
 | `CLAUDE.md` | This handover file | ✅ |
 
@@ -169,19 +172,29 @@ psql -h localhost -U lab_admin -d exposure_lab -f ~/exposure-lab/sql/03_security
 
 ## 7. Exactly where we stopped (resume here)
 
-Week 2 is **done**: engine (rows + columns + functions), combined report, tests, cleanup. Week 3 scenarios are designed but **not yet run**.
+Week 2 is **done**. Week 3 scenario runs and scoring are **done** (2026-11-22). Remaining: optional baseline, then Week 4 (report, demo, GitHub).
 
 1. `cd ~/exposure-lab` → `source .venv/bin/activate`
-2. `git log --oneline` → latest commits: function checks (code), then scenarios + CLAUDE.md (docs).
-3. `python -m exposure_check` → expect 78/78 PASS on a freshly built database (28 rows + 43 columns + 7 functions).
+2. `git log --oneline` → latest commits: scenario runner + results, then score.py + CLAUDE.md update.
+3. `python -m exposure_check` → expect 78/78 PASS on a freshly built database (28 rows + 43 columns + 7 functions). The last scenario run ended with a rebuild, so the DB should be in its secure state.
 
-**Next: Week 3**
-- Scenarios are **designed** in `scenarios/scenarios.md` (12 total: 2 controls C1–C2, 10 mistakes M1–M10; 78 checks each = 936 outcomes; 24 predicted positives, written by hand before any run). The 12 SQL files exist in `scenarios/` (one change each) and all passed a syntax test (BEGIN/ROLLBACK, nothing changed). Next: run them one at a time (rebuild with the 3 SQL scripts, apply one file, run `python -m exposure_check`, save the output), telling me before every rebuild.
-- Open choice: report all violations together AND exposure-only (M1–M6, M10) separately from over-restriction (M7, M8).
+**Week 3 results (real run, `results/20261122_162858/`, scored with `scripts/score.py`):**
+- Each scenario = fresh rebuild + one change + `python -m exposure_check`. 12 scenarios x 78 checks = 936 outcomes. No ERROR results. Each run took 0.24–0.25 s (mean 0.247 s).
+- Violations per scenario: C1 0, C2 0, M1 3, M2 3, M3 5, M4 1, M5 1, M6 3, M7 1, M8 4, M9 0, M10 3. Every one matched the hand-written prediction in `scenarios/scenarios.md` exactly (same check IDs, none missed, none extra).
+
+| View | TP | FP | FN | TN | Precision | Recall | FPR |
+|---|---|---|---|---|---|---|---|
+| All mistakes (936 outcomes) | 24 | 0 | 0 | 912 | 1.00 | 1.00 | 0.00 |
+| Leaks only (931 outcomes) | 19 | 0 | 0 | 912 | 1.00 | 1.00 | 0.00 |
+
+- "Leaks only" excludes the 5 over-restriction checks (M7: 1, M8: 4) from the matrix. Only those 5 checks are excluded, not whole scenarios. (M3 also has `mgr_carol` / `mgr_erin` customers checks that are real leaks, so they stay counted.)
+- M9 (latent grant to auditor) gave 0 violations, as predicted: no RLS policy for the auditor, so default-deny still returns 0 rows.
+- Caution for the report: the predictions were written by me (with knowledge of the tool) and the scenarios are single, simple changes. A perfect score shows the tool works on these 12 cases. It does not prove it catches everything.
+
+**Next**
 - Known limitation to report: the tool only checks what is written in the YAML (e.g. a new table granted to everyone is invisible). Also out of scope: RLS timing side-channels, write access.
-- For each: apply the misconfiguration, run `python -m exposure_check`, record the result, rebuild with the 3 SQL scripts.
-- Compute TP/FP/FN/TN, precision, recall, FPR, execution time from real runs only.
 - Optional baseline: pgTAP or rlsautotest on overlapping checks.
+- Week 4: write the report (use the table above; numbers come only from real runs), limitations, demo, README, GitHub.
 
 **Small to-dos:**
 - Add a README before the repo goes public.
