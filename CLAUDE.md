@@ -123,6 +123,7 @@ Last updated: 2026-11-21. Put this file in `~/exposure-lab/` as `CLAUDE.md` so C
 | `tests/test_logic.py` | 7 pytest unit tests for rows/columns comparison logic (no database needed) | ✅ |
 | `tests/test_functions.py` | 4 pytest unit tests for the function checks (no database needed) | ✅ |
 | `scenarios/scenarios.md` | Week 3 plan: 12 scenarios, counting rules, hand-written expected failures | ✅ |
+| `scenarios/*.sql` | 12 files (c1, c2, m1–m10), one change each. Syntax-tested with BEGIN/ROLLBACK on 2026-11-22; not yet run for real | ✅ |
 | `requirements.txt`, `.gitignore` | Python deps; ignores .venv, __pycache__, .pytest_cache | ✅ |
 | `CLAUDE.md` | This handover file | ✅ |
 
@@ -160,7 +161,7 @@ psql -h localhost -U lab_admin -d exposure_lab -f ~/exposure-lab/sql/03_security
 **Result on the secure database:**
 - Rows + columns only (before function checks existed): `Total: 71  PASS: 71  VIOLATION: 0  ERROR: 0  (0.25s)` (real run, 2026-11-21).
 - Function checks alone on the secure database: 7/7 PASS (real run, 2026-11-22).
-- Full run with all 78 checks: **expected 78/78 PASS, not yet confirmed**. Run `python -m exposure_check` and record the result here.
+- Full run with all 78 checks: `Total: 78  PASS: 78  VIOLATION: 0  ERROR: 0  (0.29s)` (real run by me, 2026-11-22).
 
 **Tests:** `python -m pytest -q` → 11 unit tests pass (7 + 4). They test the comparison logic only and never connect to PostgreSQL.
 
@@ -175,7 +176,7 @@ Week 2 is **done**: engine (rows + columns + functions), combined report, tests,
 3. `python -m exposure_check` → expect 78/78 PASS on a freshly built database (28 rows + 43 columns + 7 functions).
 
 **Next: Week 3**
-- Scenarios are **designed** in `scenarios/scenarios.md` (12 total: 2 controls C1–C2, 10 mistakes M1–M10; 78 checks each = 936 outcomes; 24 predicted positives, written by hand before any run). Next: write one SQL file per scenario in `scenarios/` (one change each), review, then run them one at a time, telling me before every rebuild.
+- Scenarios are **designed** in `scenarios/scenarios.md` (12 total: 2 controls C1–C2, 10 mistakes M1–M10; 78 checks each = 936 outcomes; 24 predicted positives, written by hand before any run). The 12 SQL files exist in `scenarios/` (one change each) and all passed a syntax test (BEGIN/ROLLBACK, nothing changed). Next: run them one at a time (rebuild with the 3 SQL scripts, apply one file, run `python -m exposure_check`, save the output), telling me before every rebuild.
 - Open choice: report all violations together AND exposure-only (M1–M6, M10) separately from over-restriction (M7, M8).
 - Known limitation to report: the tool only checks what is written in the YAML (e.g. a new table granted to everyone is invisible). Also out of scope: RLS timing side-channels, write access.
 - For each: apply the misconfiguration, run `python -m exposure_check`, record the result, rebuild with the 3 SQL scripts.
