@@ -1,0 +1,80 @@
+PASS      rows     emp_alice  departments                       expected=[1, 2, 3] observed=[1, 2, 3]
+PASS      rows     emp_alice  employees                         expected=[1] observed=[1]
+PASS      rows     emp_alice  customers                         expected=[101, 102] observed=[101, 102]
+PASS      rows     emp_alice  employees_masked                  expected=[] observed=denied
+PASS      rows     emp_bob    departments                       expected=[1, 2, 3] observed=[1, 2, 3]
+PASS      rows     emp_bob    employees                         expected=[2] observed=[2]
+PASS      rows     emp_bob    customers                         expected=[103] observed=[103]
+PASS      rows     emp_bob    employees_masked                  expected=[] observed=denied
+PASS      rows     emp_dave   departments                       expected=[1, 2, 3] observed=[1, 2, 3]
+PASS      rows     emp_dave   employees                         expected=[4] observed=[4]
+PASS      rows     emp_dave   customers                         expected=[104, 105] observed=[104, 105]
+PASS      rows     emp_dave   employees_masked                  expected=[] observed=denied
+PASS      rows     mgr_carol  departments                       expected=[1, 2, 3] observed=[1, 2, 3]
+PASS      rows     mgr_carol  employees                         expected=[1, 2, 3] observed=[1, 2, 3]
+PASS      rows     mgr_carol  customers                         expected=[101, 102, 103] observed=[101, 102, 103]
+PASS      rows     mgr_carol  employees_masked                  expected=[] observed=denied
+PASS      rows     mgr_erin   departments                       expected=[1, 2, 3] observed=[1, 2, 3]
+PASS      rows     mgr_erin   employees                         expected=[4, 5] observed=[4, 5]
+PASS      rows     mgr_erin   customers                         expected=[104, 105, 106] observed=[104, 105, 106]
+PASS      rows     mgr_erin   employees_masked                  expected=[] observed=denied
+PASS      rows     hr_frank   departments                       expected=[1, 2, 3] observed=[1, 2, 3]
+PASS      rows     hr_frank   employees                         expected=[1, 2, 3, 4, 5, 6] observed=[1, 2, 3, 4, 5, 6]
+PASS      rows     hr_frank   customers                         expected=[] observed=denied
+PASS      rows     hr_frank   employees_masked                  expected=[] observed=denied
+PASS      rows     aud_grace  departments                       expected=[1, 2, 3] observed=[1, 2, 3]
+PASS      rows     aud_grace  employees                         expected=[] observed=denied
+PASS      rows     aud_grace  customers                         expected=[] observed=denied
+PASS      rows     aud_grace  employees_masked                  expected=[1, 2, 3, 4, 5, 6] observed=[1, 2, 3, 4, 5, 6]
+PASS      allowed  emp_alice  employees         employee_id     readable
+PASS      allowed  emp_alice  employees         employee_name   readable
+PASS      allowed  emp_alice  employees         email           readable
+PASS      allowed  emp_alice  employees         department_id   readable
+PASS      allowed  emp_alice  employees         db_username     readable
+VIOLATION denied   emp_alice  employees         salary          EXPOSED, sample=[Decimal('85000.00')]
+PASS      allowed  emp_bob    employees         employee_id     readable
+PASS      allowed  emp_bob    employees         employee_name   readable
+PASS      allowed  emp_bob    employees         email           readable
+PASS      allowed  emp_bob    employees         department_id   readable
+PASS      allowed  emp_bob    employees         db_username     readable
+VIOLATION denied   emp_bob    employees         salary          EXPOSED, sample=[Decimal('78000.00')]
+PASS      allowed  emp_dave   employees         employee_id     readable
+PASS      allowed  emp_dave   employees         employee_name   readable
+PASS      allowed  emp_dave   employees         email           readable
+PASS      allowed  emp_dave   employees         department_id   readable
+PASS      allowed  emp_dave   employees         db_username     readable
+VIOLATION denied   emp_dave   employees         salary          EXPOSED, sample=[Decimal('65000.00')]
+PASS      allowed  mgr_carol  employees         employee_id     readable
+PASS      allowed  mgr_carol  employees         employee_name   readable
+PASS      allowed  mgr_carol  employees         email           readable
+PASS      allowed  mgr_carol  employees         department_id   readable
+PASS      allowed  mgr_carol  employees         salary          readable
+PASS      allowed  mgr_carol  employees         db_username     readable
+PASS      allowed  mgr_erin   employees         employee_id     readable
+PASS      allowed  mgr_erin   employees         employee_name   readable
+PASS      allowed  mgr_erin   employees         email           readable
+PASS      allowed  mgr_erin   employees         department_id   readable
+PASS      allowed  mgr_erin   employees         salary          readable
+PASS      allowed  mgr_erin   employees         db_username     readable
+PASS      allowed  hr_frank   employees         employee_id     readable
+PASS      allowed  hr_frank   employees         employee_name   readable
+PASS      allowed  hr_frank   employees         email           readable
+PASS      allowed  hr_frank   employees         department_id   readable
+PASS      allowed  hr_frank   employees         salary          readable
+PASS      allowed  hr_frank   employees         db_username     readable
+PASS      allowed  aud_grace  employees_masked  employee_id     readable
+PASS      allowed  aud_grace  employees_masked  employee_name   readable
+PASS      allowed  aud_grace  employees_masked  department_name readable
+PASS      allowed  aud_grace  employees_masked  email_masked    readable
+PASS      denied   aud_grace  employees_masked  salary          blocked (absent)
+PASS      denied   aud_grace  employees_masked  email           blocked (absent)
+PASS      masked   aud_grace  employees_masked  email_masked    all 6 values masked
+PASS      function emp_alice  department_of     execute         blocked (denied)
+PASS      function emp_bob    department_of     execute         blocked (denied)
+PASS      function emp_dave   department_of     execute         blocked (denied)
+PASS      function mgr_carol  department_of     execute         can run
+PASS      function mgr_erin   department_of     execute         can run
+PASS      function hr_frank   department_of     execute         blocked (denied)
+PASS      function aud_grace  department_of     execute         blocked (denied)
+
+Total: 78  PASS: 75  VIOLATION: 3  ERROR: 0  (0.24s)
