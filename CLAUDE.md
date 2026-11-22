@@ -117,9 +117,12 @@ Last updated: 2026-11-21. Put this file in `~/exposure-lab/` as `CLAUDE.md` so C
 | `exposure_check/config.py` | Shared settings: DB connection, test password, policy path | ✅ |
 | `exposure_check/rows.py` | Row-level checks (who can read which rows) | ✅ |
 | `exposure_check/columns.py` | Column + masking checks | ✅ |
+| `exposure_check/functions.py` | Function checks: who may run (EXECUTE) `department_of` | ✅ |
 | `exposure_check/run.py` | Runs all checks, prints one combined report, sets exit code | ✅ |
 | `exposure_check/__main__.py` | Makes `python -m exposure_check` work | ✅ |
-| `tests/test_logic.py` | 7 pytest unit tests for the comparison logic (no database needed) | ✅ |
+| `tests/test_logic.py` | 7 pytest unit tests for rows/columns comparison logic (no database needed) | ✅ |
+| `tests/test_functions.py` | 4 pytest unit tests for the function checks (no database needed) | ✅ |
+| `scenarios/scenarios.md` | Week 3 plan: 12 scenarios, counting rules, hand-written expected failures | ✅ |
 | `requirements.txt`, `.gitignore` | Python deps; ignores .venv, __pycache__, .pytest_cache | ✅ |
 | `CLAUDE.md` | This handover file | ✅ |
 
@@ -136,7 +139,7 @@ psql -h localhost -U lab_admin -d exposure_lab -f ~/exposure-lab/sql/03_security
 ```
 (No psql sessions may be open into exposure_lab during step 1.)
 
-**YAML structure:** `users:` (role, employee_id, department_id per test user) and `roles:` → per table: `rows: all | own | own_department | none`, plus optional `allowed_columns`, `denied_columns`, `masked_columns`.
+**YAML structure:** `users:` (role, employee_id, department_id per test user) and `roles:` → per table: `rows: all | own | own_department | none`, plus optional `allowed_columns`, `denied_columns`, `masked_columns`. A separate top-level `functions:` section lists, per function, the roles that may run it (`execute_roles`); other roles must be blocked. Currently: `department_of` → `[manager]`.
 
 ---
 
@@ -150,25 +153,31 @@ psql -h localhost -U lab_admin -d exposure_lab -f ~/exposure-lab/sql/03_security
 **What it checks (confirmed on 2026-11-21):**
 - **Rows** (`rows.py`): expected IDs = YAML rule + ownership data; observed IDs = log in as each test user and `SELECT <key> FROM <table>`. VIOLATION shows `extra=` (exposure) and `missing=` (over-restriction). 28 checks.
 - **Columns** (`columns.py`): `allowed_columns` must be readable; `denied_columns` must be blocked (InsufficientPrivilege) or absent (UndefinedColumn); `masked_columns` must match `^.\*{4}@.+$`. Violations print a sample as evidence. 43 checks.
+- **Functions** (`functions.py`): for each user, call `department_of(<own username>)`. Roles in the YAML `execute_roles` must be able to run it; all others must get InsufficientPrivilege. 7 checks.
 - Statuses: PASS / VIOLATION / ERROR. Any unexpected psycopg error is ERROR, never PASS.
 - Each check is a result dict: `check, user, table, target, result, detail`. This is what Week 3 will count for TP/FP/FN/TN.
 
-**Result on the secure database:** `Total: 71  PASS: 71  VIOLATION: 0  ERROR: 0  (0.25s)`
+**Result on the secure database:**
+- Rows + columns only (before function checks existed): `Total: 71  PASS: 71  VIOLATION: 0  ERROR: 0  (0.25s)` (real run, 2026-11-21).
+- Function checks alone on the secure database: 7/7 PASS (real run, 2026-11-22).
+- Full run with all 78 checks: **expected 78/78 PASS, not yet confirmed**. Run `python -m exposure_check` and record the result here.
 
-**Tests:** `python -m pytest -q` → 7 unit tests pass. They test the comparison logic only and never connect to PostgreSQL.
+**Tests:** `python -m pytest -q` → 11 unit tests pass (7 + 4). They test the comparison logic only and never connect to PostgreSQL.
 
 ---
 
 ## 7. Exactly where we stopped (resume here)
 
-Week 2 is **done**: engine, combined report, tests, cleanup, all committed (`a555ec8`).
+Week 2 is **done**: engine (rows + columns + functions), combined report, tests, cleanup. Week 3 scenarios are designed but **not yet run**.
 
 1. `cd ~/exposure-lab` → `source .venv/bin/activate`
-2. `git log --oneline` → latest should be `a555ec8`.
-3. `python -m exposure_check` → expect 71/71 PASS on a freshly built database.
+2. `git log --oneline` → latest commits: function checks (code), then scenarios + CLAUDE.md (docs).
+3. `python -m exposure_check` → expect 78/78 PASS on a freshly built database (28 rows + 43 columns + 7 functions).
 
 **Next: Week 3**
-- Design 8–12 scenarios (some correct, some with deliberate misconfigurations: bad GRANT on salary, weakened RLS such as `USING (true)`, a view that leaks the real email, etc.).
+- Scenarios are **designed** in `scenarios/scenarios.md` (12 total: 2 controls C1–C2, 10 mistakes M1–M10; 78 checks each = 936 outcomes; 24 predicted positives, written by hand before any run). Next: write one SQL file per scenario in `scenarios/` (one change each), review, then run them one at a time, telling me before every rebuild.
+- Open choice: report all violations together AND exposure-only (M1–M6, M10) separately from over-restriction (M7, M8).
+- Known limitation to report: the tool only checks what is written in the YAML (e.g. a new table granted to everyone is invisible). Also out of scope: RLS timing side-channels, write access.
 - For each: apply the misconfiguration, run `python -m exposure_check`, record the result, rebuild with the 3 SQL scripts.
 - Compute TP/FP/FN/TN, precision, recall, FPR, execution time from real runs only.
 - Optional baseline: pgTAP or rlsautotest on overlapping checks.
